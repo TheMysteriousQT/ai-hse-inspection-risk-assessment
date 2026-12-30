@@ -1,0 +1,29 @@
+column,field,description,example
+1,submission_id,Unique ID for the report,HSE-2026-0001
+2,submitted_at,Date/time the form was submitted,2026-12-16 09:30
+3,reporter_name,Name of the person who reported,Example Reporter
+4,reporter_role,"Reporter's role (worker, supervisor, HSE officer)",Warehouse Operative
+5,department_area,Department or operational area,Warehouse
+6,location,Specific location of the hazard,"Aisle 4, loading bay"
+7,work_activity,Activity taking place when the hazard was seen,Forklift loading pallets
+8,hazard_description,Reporter's own description of the hazard,Forklift reversing near pedestrian walkway
+9,exposure_information,"Who is exposed, how often, for how long",~10 pedestrians per shift
+10,existing_controls,"Controls already in place, as reported","Painted walkway, hi-vis vests"
+11,identified_hazards,Hazards identified by the AI,Vehicle-pedestrian collision
+12,possible_consequences,What could happen,"Crush injury, fatality"
+13,people_at_risk,Groups who could be harmed,"Pedestrians, forklift operator"
+14,likelihood_initial,Initial likelihood score (1-5),4
+15,severity_initial,Initial severity score (1-5),5
+16,risk_score_initial,Likelihood x severity (1-25),20
+17,risk_band_initial,Low / Medium / High / Extreme,Extreme
+18,recommended_corrective_actions,Actions recommended by the AI,"Install barriers; one-way system"
+19,hierarchy_of_controls_summary,Which hierarchy levels the actions use,"Engineering, Administrative, PPE"
+20,likelihood_residual,Provisional residual likelihood (1-5),2
+21,severity_residual,Provisional residual severity (1-5),5
+22,risk_score_residual,Provisional residual score (1-25),10
+23,risk_band_residual,Provisional residual band,High
+24,missing_information,Information the AI could not determine,Forklift speed limit not stated
+25,ai_full_report,Complete AI report text for reading,(full narrative assessment)
+26,review_status,Workflow status; starts as Pending,Pending HSE Review
+27,reviewer_name,HSE professional who reviewed it,(blank until reviewed)
+28,final_assessment_decision,Reviewer's final decision and notes,(blank until reviewed)
