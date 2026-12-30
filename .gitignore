@@ -1,0 +1,24 @@
+# Secrets — never commit credentials
+.env
+.env.*
+*.env
+credentials.json
+*credentials*
+service-account*.json
+*.pem
+*.key
+
+# n8n exports may contain credential references — review before committing
+# (uncomment the next line if you export workflows with secrets embedded)
+# *.workflow.json
+
+# Local files
+.DS_Store
+Thumbs.db
+*.log
+tmp/
+temp/
+
+# Editor files
+.vscode/
+.idea/
