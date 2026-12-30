@@ -12,8 +12,21 @@ Built with **n8n**, **Google Gemini**, **JavaScript**, and **Google Sheets**. De
 
 ---
 
+## Screenshots
+
+![n8n workflow: HSE Inspection Report form, Gemini model, JavaScript code node, and Append row in sheet](assets/workflow.png)
+
+*The n8n workflow — form trigger → Google Gemini analysis → JavaScript processing → Google Sheets append.*
+
+![HSE Risk Assessment Dashboard in Google Sheets, with assigned-to names blurred](assets/dashboard.png)
+
+*The Google Sheets risk assessment dashboard. Assigned-to names are blurred for public sharing; every row stays at Pending HSE Review until a competent HSE professional approves it.*
+
+---
+
 ## Table of Contents
 
+- [Screenshots](#screenshots)
 - [Overview](#overview)
 - [The Problem](#the-problem)
 - [What the System Does](#what-the-system-does)
@@ -25,6 +38,7 @@ Built with **n8n**, **Google Gemini**, **JavaScript**, and **Google Sheets**. De
 - [Data Model: Google Sheets Schema](#data-model-google-sheets-schema)
 - [Gemini Prompt Design](#gemini-prompt-design)
 - [JavaScript Processing](#javascript-processing)
+- [Import the Workflow](#import-the-workflow)
 - [Setup Guide](#setup-guide)
 - [Usage Walkthrough](#usage-walkthrough)
 - [Worked Example](#worked-example)
@@ -193,40 +207,40 @@ PPE is the last resort, not the first answer. A good assessment works down this 
 
 ## Data Model: Google Sheets Schema
 
-Each submission becomes **one row with 28 columns**. The table below is the documented schema for this project: the first columns preserve the original report, the middle columns hold the AI analysis as individual values, and the last columns support human review. The same schema is provided as a CSV in [`docs/google-sheets-schema.csv`](docs/google-sheets-schema.csv) so you can recreate the sheet quickly.
+Each submission becomes **one row with 28 columns**. The table below lists the actual 28 columns written by the workflow: the first columns preserve the original report, the middle columns hold the AI analysis as individual values, and the final column carries the review status. The same schema is provided as a CSV in [`docs/google-sheets-schema.csv`](docs/google-sheets-schema.csv) so you can recreate the sheet quickly.
 
 | # | Column | Purpose | Example |
 |---|--------|---------|---------|
-| 1 | `submission_id` | Unique ID for the report | `HSE-2026-0001` |
-| 2 | `submitted_at` | Date/time the form was submitted | `2026-12-16 09:30` |
-| 3 | `reporter_name` | Name of the person who reported | `Example Reporter` |
-| 4 | `reporter_role` | Reporter's role (worker, supervisor, HSE officer…) | `Warehouse Operative` |
-| 5 | `department_area` | Department or operational area | `Warehouse` |
-| 6 | `location` | Specific location of the hazard | `Aisle 4, loading bay` |
-| 7 | `work_activity` | Activity taking place when the hazard was seen | `Forklift loading pallets` |
-| 8 | `hazard_description` | Reporter's own description of the hazard | `Forklift reversing near pedestrian walkway` |
-| 9 | `exposure_information` | Who is exposed, how often, for how long | `~10 pedestrians per shift` |
-| 10 | `existing_controls` | Controls already in place, as reported | `Painted walkway, hi-vis vests` |
-| 11 | `identified_hazards` | Hazards identified by the AI | `Vehicle–pedestrian collision` |
-| 12 | `possible_consequences` | What could happen | `Crush injury, fatality` |
-| 13 | `people_at_risk` | Groups who could be harmed | `Pedestrians, forklift operator` |
-| 14 | `likelihood_initial` | Initial likelihood score (1–5) | `4` |
-| 15 | `severity_initial` | Initial severity score (1–5) | `5` |
-| 16 | `risk_score_initial` | Likelihood × severity (1–25) | `20` |
-| 17 | `risk_band_initial` | Low / Medium / High / Extreme | `Extreme` |
-| 18 | `recommended_corrective_actions` | Actions recommended by the AI | `Install barriers; one-way system…` |
-| 19 | `hierarchy_of_controls_summary` | Which hierarchy levels the actions use | `Engineering, Administrative, PPE` |
-| 20 | `likelihood_residual` | Provisional residual likelihood (1–5) | `2` |
-| 21 | `severity_residual` | Provisional residual severity (1–5) | `5` |
-| 22 | `risk_score_residual` | Provisional residual score (1–25) | `10` |
-| 23 | `risk_band_residual` | Provisional residual band | `High` |
-| 24 | `missing_information` | Information the AI could not determine | `Forklift speed limit not stated` |
-| 25 | `ai_full_report` | Complete AI report text for reading | *(full narrative assessment)* |
-| 26 | `review_status` | Workflow status; starts as Pending | `Pending HSE Review` |
-| 27 | `reviewer_name` | HSE professional who reviewed it | *(blank until reviewed)* |
-| 28 | `final_assessment_decision` | Reviewer's final decision and notes | *(blank until reviewed)* |
+| 1 | `Submitted At` | Date/time the form was submitted | `2026-12-16 09:30` |
+| 2 | `Reported By` | Person who submitted the report | `Example Reporter` |
+| 3 | `Inspection Location` | Where the hazard was observed | `Loading bay` |
+| 4 | `Department or Work Area` | Department or operational area | `Warehouse` |
+| 5 | `Inspection Date` | Date of the inspection | `2026-12-16` |
+| 6 | `Hazard Category` | Category of hazard reported | `Vehicle / pedestrian` |
+| 7 | `Observation Details` | Reporter's description of what was observed | `Forklift reversing near pedestrian walkway` |
+| 8 | `Immediate Action Taken` | Action already taken at the time of reporting | `Area cordoned off` |
+| 9 | `AI Analysis` | Full AI assessment text | `(full narrative assessment)` |
+| 10 | `Work Activity` | Activity taking place when the hazard was seen | `Forklift loading pallets` |
+| 11 | `Existing Control Measures` | Controls already in place, as reported | `Painted walkway, hi-vis vests` |
+| 12 | `Number of People Exposed` | How many people are exposed | `6` |
+| 13 | `Frequency of Activity` | How often the activity occurs | `Daily` |
+| 14 | `Exposure Duration` | How long people are exposed | `Full shift` |
+| 15 | `Likelihood Score` | Initial likelihood score (1-5) | `4` |
+| 16 | `Likelihood Justification` | Why that likelihood score was given | `Shared route, no physical barrier` |
+| 17 | `Severity Score` | Initial severity score (1-5) | `5` |
+| 18 | `Severity Justification` | Why that severity score was given | `Potential fatal crush injury` |
+| 19 | `Initial Risk Score` | Likelihood x severity (1-25) | `20` |
+| 20 | `Initial Risk Level` | Initial risk band | `High` |
+| 21 | `Corrective Actions` | Recommended actions, in hierarchy-of-controls order | `Install barriers; marked walkways; traffic plan` |
+| 22 | `Action Priority` | Priority for the corrective actions | `High` |
+| 23 | `Residual Likelihood` | Provisional residual likelihood (1-5) | `2` |
+| 24 | `Residual Severity` | Provisional residual severity (1-5) | `5` |
+| 25 | `Residual Risk Score` | Provisional residual score (1-25) | `10` |
+| 26 | `Residual Risk Level` | Provisional residual risk band | `Medium` |
+| 27 | `Missing Information` | Information the AI could not determine | `Forklift speed limit not stated` |
+| 28 | `Review Status` | Workflow status; starts as Pending HSE Review | `Pending HSE Review` |
 
-Examples in this table are illustrative, not records from a real workplace.
+These are the actual 28 column names used by the workflow's Append Row node. Examples in this table are illustrative, not records from a real workplace.
 
 ## Gemini Prompt Design
 
@@ -346,6 +360,19 @@ return [{
 
 Key point: **validate before you store.** If the JSON does not parse or a score is outside 1–5, the workflow should fail loudly (so a human notices) rather than silently writing a broken row into the safety record.
 
+## Import the Workflow
+
+A sanitized export of the actual workflow is included at [`workflow/ai-hse-report-assistant.json`](workflow/ai-hse-report-assistant.json). Credential references, the original spreadsheet ID, and instance identifiers have been removed, so you must connect your own accounts after importing:
+
+1. In n8n, create a new workflow and choose **Import from File**, then select `workflow/ai-hse-report-assistant.json`.
+2. Open the **Message a model** (Google Gemini) node and connect your own Gemini credential, created in n8n's Credentials store with your own API key. Never paste an API key into the workflow or this repository.
+3. Open the **Append row in sheet** (Google Sheets) node, connect your own Google Sheets credential, and select your own spreadsheet and sheet tab (the exported spreadsheet ID is replaced with `YOUR_SPREADSHEET_ID`).
+4. Check the column mapping against the [28-column schema](#data-model-google-sheets-schema), test with a sample report, and only then publish/activate the workflow.
+
+The import gives you the exact form, prompt, JavaScript, and sheet mapping used in this project. The [Setup Guide](#setup-guide) below explains how to rebuild it from scratch or adapt it.
+
+---
+
 ## Setup Guide
 
 Follow these steps to rebuild the system in your own n8n instance.
@@ -401,7 +428,7 @@ Follow these steps to rebuild the system in your own n8n instance.
 2. Select your spreadsheet and the `Assessments` tab.
 3. Set the operation to **Append Row** (append a new row for each submission).
 4. Map each of the 28 columns to the matching field from the Code node output.
-5. Confirm `review_status` is written as `Pending HSE Review` and the reviewer/decision columns are written blank.
+5. Confirm `Review Status` is written as `Pending HSE Review`.
 
 ### Step 6 — Test before you publish
 
