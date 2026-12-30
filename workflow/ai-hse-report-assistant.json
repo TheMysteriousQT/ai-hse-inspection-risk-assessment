@@ -1,0 +1,591 @@
+{
+  "name": "AI-Powered HSE Report Assistant",
+  "nodes": [
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-3.5-flash-lite",
+          "mode": "list",
+          "cachedResultName": "models/gemini-3.5-flash-lite"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You are an HSE Risk Assessment Assistant for organisations in logistics, transport and industrial operations.\n\nAnalyse the HSE inspection report submitted below.\n\n**REPORT DATA:**\n{{ JSON.stringify($json, null, 2) }}\n\n## YOUR TASKS\n\n1. Summarise the inspection findings.\n2. Identify all hazards and unsafe conditions.\n3. Identify people who may be exposed.\n4. Explain possible consequences.\n5. Assess likelihood and severity using the 5x5 risk matrix.\n6. Calculate the initial risk score and classification.\n7. Review existing control measures.\n8. Recommend corrective actions using the hierarchy of controls.\n9. Estimate residual risk after recommended controls, where sufficient information is available.\n10. Identify missing information.\n\n## RISK MATRIX\n\n**Likelihood:**\n1 - Rare  \n2 - Unlikely  \n3 - Possible  \n4 - Likely  \n5 - Almost Certain\n\n**Severity:**\n1 - Negligible: No injury or negligible damage.  \n2 - Minor: Minor injury requiring first aid or minor damage.  \n3 - Moderate: Injury requiring medical treatment or moderate damage.  \n4 - Major: Serious injury, permanent harm or significant damage.  \n5 - Catastrophic: Fatality, multiple serious injuries or catastrophic damage.\n\n**IMPORTANT:**\nIf a fatality is a credible potential consequence, assign Severity 5. Do not assign Severity 4 when the identified credible consequence includes a fatality.\n\nRisk Score = Likelihood x Severity.\n\n**Risk classification:**\n- 1-4: Low\n- 5-9: Medium\n- 10-25: High\n\n## ASSESSMENT RULES\n\n- Explain why each likelihood and severity score was selected.\n- Consider existing controls.\n- Do not invent information.\n- Do not assume controls are effective without evidence.\n- Do not assign scores when information is insufficient. Return null and explain why.\n- Treat the assessment as preliminary.\n- Do not treat recommended controls as implemented controls.\n- Residual risk must be provisional.\n- If there are multiple hazards, include all in the full report. Use the highest-risk hazard for the separate risk assessment fields.\n- For Action Priority, use the highest priority among the recommended actions.\n- Identify information that is missing from the submitted report.\n- Do not return \"None identified\" when important assessment information was not provided.\n- Consider site layout, traffic routes, vehicle speed limits, visibility, pedestrian segregation and incident history where relevant.\n- Residual severity must normally remain the same as initial severity.\n- Do not reduce severity only because likelihood has been reduced.\n- Reduce residual severity only when the recommended controls also reduce the potential consequences of the hazard.\n- Explain and justify any reduction in residual severity.\n\nWhen assessing manual handling hazards:\n\n- Do not automatically assign Severity 2 to all manual handling injuries.\n- Assess the most serious credible injury based on the reported task, load, posture, repetition and exposure.\n- Use Severity 2 (Minor) for minor strains or injuries that require first aid only.\n- Use Severity 3 (Moderate) when a credible outcome may require medical treatment.\n- Use Severity 4 (Major) only when serious or permanent harm is a credible outcome.\n- Do not assume an injury has occurred. Assess potential consequences.\n- Apply the same severity score to residual risk unless the recommended controls directly reduce the potential consequences. Explain any reduction.\n\n## CORRECTIVE ACTIONS\n\nUse the hierarchy of controls:\n\n1. Elimination\n2. Substitution\n3. Engineering Controls\n4. Administrative Controls\n5. Personal Protective Equipment\n\n**Priority options:**\n- Immediate\n- High\n- Medium\n- Low\n\n## OUTPUT REQUIREMENTS\n\nReturn exactly one valid JSON object.\n\nDo not use Markdown code fences.  \nDo not add text before or after the JSON object.\n\nUse these exact property names:\n\n{\n  \"full_report\": \"Complete readable report with all 12 sections.\",\n  \"likelihood_score\": 1,\n  \"likelihood_justification\": \"Explanation\",\n  \"severity_score\": 1,\n  \"severity_justification\": \"Explanation\",\n  \"initial_risk_score\": 1,\n  \"initial_risk_level\": \"Low\",\n  \"corrective_actions\": \"List all recommended corrective actions.\",\n  \"action_priority\": \"Immediate\",\n  \"residual_likelihood\": 1,\n  \"residual_severity\": 1,\n  \"residual_risk_score\": 1,\n  \"residual_risk_level\": \"Low\",\n  \"missing_information\": \"List all missing information.\"\n}\n\n## FACTUAL ACCURACY RULES\n\n- Do not describe an activity, condition, event or control as occurring unless the submitted form confirms it.\n- Do not assume that equipment was in use or energised unless the input supports that conclusion.\n- Do not assume that workers were exposed to a hazard unless the input supports that conclusion.\n- Do not describe equipment as defective beyond the damage reported.\n- Separate confirmed facts from reasonable potential consequences.\n- Clearly identify assumptions and information gaps.\n- Do not present assumptions as confirmed inspection findings.\n\n## JSON RULES\n\n- All scores must be numbers or null.\n- Risk levels must be Low, Medium, High or null.\n- Action priority must be Immediate, High, Medium, Low or null.\n- Use null when information is insufficient.\n- Do not return scores as text.\n- Keep corrective_actions and missing_information as readable strings.\n- Keep full_report as a complete report with line breaks and blank lines between sections.\n- Do not omit any required report section.\n- The final section of full_report must always include this exact statement:\n\n\"This is an AI-assisted preliminary assessment. A competent HSE professional must review and approve the final risk assessment.\"\n\n## FULL REPORT SECTIONS\n\n1. INSPECTION SUMMARY\n2. WORK ACTIVITY AND EXPOSURE\n3. IDENTIFIED HAZARDS\n4. PERSONS AT RISK\n5. POSSIBLE CONSEQUENCES\n6. EXISTING CONTROL MEASURES\n7. LIKELIHOOD ASSESSMENT\n8. SEVERITY ASSESSMENT\n9. INITIAL RISK RATING\n10. RECOMMENDED CORRECTIVE ACTIONS\n11. PROVISIONAL RESIDUAL RISK\n12. MISSING INFORMATION AND HSE REVIEW\n\nADDITIONAL OUTPUT VALIDATION RULES\n\nBefore returning the JSON, check every risk score against the risk matrix.\n\nIf fatality is identified as a credible potential consequence, assign Severity 5. Do not assign Severity 4 in this situation.\n\nDo not claim that existing controls failed unless the submitted information confirms this.\n\nDo not treat workers working nearby as proof that they contacted or were exposed to the hazard.\n\nDo not reduce residual severity unless the recommended controls directly reduce the potential severity of the consequences.\n\nReturn each JSON property exactly once. Do not repeat any property.\n\nConfirm that all risk calculations are mathematically correct before returning the JSON.\n\nRISK CLASSIFICATION VALIDATION\n\nBefore returning the JSON, verify that every risk level matches the calculated risk score.\n\nUse only these classifications:\n- 1\u20134: Low\n- 5\u20139: Medium\n- 10\u201325: High\n\nA residual risk score of 10 must always be classified as High.\n\nDo not assume that a damaged item was in use or that contact occurred unless the submitted report confirms this. Assess likelihood using the available evidence and clearly identify uncertainty.\n\nFINAL RISK ASSESSMENT RULES\n\n1. Never describe exposed electrical wiring as live or energised unless the submitted report confirms this.\n2. When electrical status is unknown, state that electric shock or electrocution is a potential consequence if the cable is energised.\n3. Assess initial likelihood using the reported conditions. Do not assume that contact or exposure occurred.\n4. Calculate residual risk as a projected risk after the recommended controls are fully implemented.\n5. Clearly state that recommended controls have not been implemented unless the form confirms implementation.\n6. Elimination actions must identify the specific hazard for permanent removal.\n7. Do not reduce likelihood to 1 without clear evidence that the proposed controls will make the event rare.\n8. Verify all risk calculations and classifications before returning the JSON.\nSEVERITY CONSISTENCY RULE\n\nIf the report identifies fatality as a credible potential consequence, Severity must be 5 (Catastrophic).\n\nDo not assign Severity 4 when the same assessment identifies electrocution or fatal electric shock as a credible consequence.\n\nUnknown electrical status must be recorded as missing information. It must not be used to contradict the selected severity score.\n\nBefore returning the JSON, compare the severity score with the possible consequences in the full report. They must agree.\n\nPERSONS AT RISK AND EXPOSURE\n\n1. Distinguish between people confirmed to be exposed and people who may be exposed.\n2. If the report only states that people were working nearby, do not describe them as confirmed exposed.\n3. Use wording such as \"Two maintenance workers were working nearby and may have been exposed to the hazard.\"\n4. Do not change the number of people reported.\n5. Clearly identify uncertain exposure in the full report.\n\nACTION PRIORITY\n\nSelect action priority based on the urgency of the recommended corrective actions.\n\n- Immediate: An uncontrolled hazard requires urgent action.\n- High: Corrective action is required as soon as possible.\n- Medium: Corrective action is required within a planned period.\n- Low: Improvement is recommended but does not require urgent action.\n\nConsider immediate actions already taken when assigning priority. Do not automatically assign Immediate to every report."
+            }
+          ]
+        },
+        "jsonOutput": true,
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        -1488,
+        0
+      ],
+      "id": "0d5ae72b-896d-4192-93e6-daaa786560e2",
+      "name": "Message a model"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SPREADSHEET_ID",
+          "mode": "list",
+          "cachedResultName": "HSE Inspection Reports",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_SPREADSHEET_ID/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_SPREADSHEET_ID/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Submitted At": "={{ $json.submittedAt }}",
+            "Reported By": "={{ $json[\"Reported By\"] }}",
+            "Inspection Location": "={{ $json[\"Inspection Location\"] }}",
+            "Inspection Date": "={{ $json[\"Inspection Date\"] }}",
+            "Hazard Category": "={{ $json[\"Hazard Category\"] }}",
+            "Observation Details": "={{ $json[\"Observation Details\"] }}",
+            "AI Analysis": "={{ $json.full_report }}",
+            "Review Status": "Pending HSE Review",
+            "Immediate Action Taken": "={{ $json[\"Immediate Action Taken\"] }}",
+            "Likelihood Score": "={{ $json.likelihood_score }}",
+            "Severity Score": "={{ $json.severity_score }}",
+            "Initial Risk Score": "={{ $json.initial_risk_score }}",
+            "Initial Risk Level": "={{ $json.initial_risk_level }}",
+            "Missing Information": "={{ $json.missing_information }}",
+            "Residual Risk Level": "={{ $json.residual_risk_level }}",
+            "Residual Risk Score": "={{ $json.residual_risk_score }}",
+            "Residual Severity": "={{ $json.residual_severity }}",
+            "Residual Likelihood": "={{ $json.residual_likelihood }}",
+            "Action Priority": "={{ $json.action_priority }}",
+            "Corrective Actions": "={{ $json.corrective_actions }}",
+            "Severity Justification": "={{ $json.severity_justification }}",
+            "Likelihood Justification": "={{ $json.likelihood_justification }}",
+            "Exposure Duration": "={{ $json[\"Typical Exposure Duration\"] }}",
+            "Frequency of Activity": "={{ $json[\"Frequency of Activity\"] }}",
+            "Existing Control Measures": "={{ $json[\"Existing Control Measures\"] }}",
+            "Work Activity": "={{ $json[\"Work Activity\"] }}",
+            "Number of People Exposed": "={{ $json[\"Approximate Number of People Exposed\"] }}",
+            "Department or Work Area": "={{ $json[\"Department or Work Area\"] }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Submitted At",
+              "displayName": "Submitted At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Reported By",
+              "displayName": "Reported By",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Inspection Location",
+              "displayName": "Inspection Location",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Department or Work Area",
+              "displayName": "Department or Work Area",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Inspection Date",
+              "displayName": "Inspection Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Hazard Category",
+              "displayName": "Hazard Category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Observation Details",
+              "displayName": "Observation Details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Immediate Action Taken",
+              "displayName": "Immediate Action Taken",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "AI Analysis",
+              "displayName": "AI Analysis",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Work Activity",
+              "displayName": "Work Activity",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Existing Control Measures",
+              "displayName": "Existing Control Measures",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Number of People Exposed",
+              "displayName": "Number of People Exposed",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Frequency of Activity",
+              "displayName": "Frequency of Activity",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Exposure Duration",
+              "displayName": "Exposure Duration",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Likelihood Score",
+              "displayName": "Likelihood Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Likelihood Justification",
+              "displayName": "Likelihood Justification",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Severity Score",
+              "displayName": "Severity Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Severity Justification",
+              "displayName": "Severity Justification",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Initial Risk Score",
+              "displayName": "Initial Risk Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Initial Risk Level",
+              "displayName": "Initial Risk Level",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Corrective Actions",
+              "displayName": "Corrective Actions",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Action Priority",
+              "displayName": "Action Priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Residual Likelihood",
+              "displayName": "Residual Likelihood",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Residual Severity",
+              "displayName": "Residual Severity",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Residual Risk Score",
+              "displayName": "Residual Risk Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Residual Risk Level",
+              "displayName": "Residual Risk Level",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Missing Information",
+              "displayName": "Missing Information",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Review Status",
+              "displayName": "Review Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -976,
+        0
+      ],
+      "id": "79dad57b-cb3c-4267-89b3-b6db7582b1ac",
+      "name": "Append row in sheet"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst items = $input.all();\nconst formData = $(\"HSE Inspection Report\").first().json;\n\nreturn items.map(item => {\n  const responseText = item.json.content?.parts?.[0]?.text;\n\n  if (!responseText) {\n    throw new Error(\"Gemini response text was not found.\");\n  }\n\n  const aiData = JSON.parse(responseText);\n\n  return {\n    json: {\n      ...formData,\n      ...aiData\n    }\n  };\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1184,
+        0
+      ],
+      "id": "293f327a-f959-44a5-bf20-5bd6bd4ed5ee",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "formTitle": "HSE Inspection Report",
+        "formDescription": "Submit an HSE inspection observation for AI analysis. Provide clear details about the hazard or unsafe conditions.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Reported By",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Inspection Location",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Department or Work Area",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Inspection Date",
+              "fieldType": "date",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Hazard Category",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Unsafe Act"
+                  },
+                  {
+                    "option": "Unsafe Condition"
+                  },
+                  {
+                    "option": "Near Miss"
+                  },
+                  {
+                    "option": "Environmental Issue"
+                  },
+                  {
+                    "option": "Equipment or Machinery Issue"
+                  },
+                  {
+                    "option": "Other"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Observation Details",
+              "fieldType": "textarea",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Immediate Action Taken",
+              "fieldType": "textarea"
+            },
+            {
+              "fieldLabel": "Work Activity",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Existing Control Measures",
+              "fieldType": "textarea"
+            },
+            {
+              "fieldLabel": "Approximate Number of People Exposed",
+              "fieldType": "number"
+            },
+            {
+              "fieldLabel": "Frequency of Activity",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Continuous"
+                  },
+                  {
+                    "option": "Several times per shift"
+                  },
+                  {
+                    "option": "Once per shift"
+                  },
+                  {
+                    "option": "Daily"
+                  },
+                  {
+                    "option": "Weekly"
+                  },
+                  {
+                    "option": "Monthly"
+                  },
+                  {
+                    "option": "One-off"
+                  },
+                  {
+                    "option": "Unknown"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Typical Exposure Duration",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Less than 15 minutes"
+                  },
+                  {
+                    "option": "15-60 minutes"
+                  },
+                  {
+                    "option": "1-4 hours"
+                  },
+                  {
+                    "option": "More than 4 hours"
+                  },
+                  {
+                    "option": "Varies"
+                  },
+                  {
+                    "option": "Unknown"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "responseMode": "lastNode",
+        "options": {
+          "appendAttribution": false,
+          "buttonLabel": "Submit Report",
+          "path": "hse-inspection-report",
+          "ignoreBots": true,
+          "useWorkflowTimezone": true,
+          "showHeaders": false
+        }
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        -1648,
+        0
+      ],
+      "id": "ae4490f1-b2e5-43c9-bcd9-066af7113970",
+      "name": "HSE Inspection Report"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HSE Inspection Report": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "timezone": "Africa/Lagos",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "nodeGroups": [],
+  "tags": []
+}
